@@ -70,24 +70,20 @@ def query_data_download_counts(syn_id):
             name NOT LIKE 'parameters.yaml' AND
             name NOT LIKE 'additional_files.tar.gz' AND
             name NOT LIKE '%scores.csv'
-    ), dedup_download_records AS (
-        SELECT
-            DISTINCT user_id, file_handle_id, record_date
-        FROM
-            synapse_data_warehouse.synapse.filedownload
-        WHERE
-            project_id = {syn_id}
     ), downloads AS (
         SELECT
-            *
+            challenge_files.*,
+            objectdownload_event.user_id,
+            objectdownload_event.record_date,
+            objectdownload_event.file_handle_id
         FROM
             challenge_files
         LEFT JOIN
-            dedup_download_records
-        ON
-            challenge_files.file_handle_id = dedup_download_records.file_handle_id
+            synapse_data_warehouse.synapse_event.objectdownload_event ON
+            challenge_files.file_handle_id = objectdownload_event.file_handle_id
+        WHERE
+            objectdownload_event.project_id = {syn_id}
     )
-
     SELECT
         node_id,
         MAX(filename) AS filename,
